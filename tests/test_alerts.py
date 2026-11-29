@@ -1,13 +1,15 @@
 import asyncio
 import sys
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import inspect_popmart as monitor
-from telegram.error import TelegramError
+from telegram.error import InvalidToken, TelegramError
 
 
 class AlertTests(unittest.IsolatedAsyncioTestCase):
@@ -73,6 +75,16 @@ class AlertTests(unittest.IsolatedAsyncioTestCase):
         context.__aenter__ = AsyncMock(side_effect=TelegramError("temporary failure"))
         with patch.object(monitor, "Bot", return_value=context):
             self.assertFalse(await monitor.send_stock_alert(2, 0))
+
+    async def test_invalid_token_is_not_logged(self) -> None:
+        token = "synthetic-token-marker"
+        context = MagicMock()
+        context.__aenter__ = AsyncMock(side_effect=InvalidToken(f"Token {token} was rejected"))
+        output = StringIO()
+        with patch.object(monitor, "Bot", return_value=context), redirect_stdout(output):
+            self.assertFalse(await monitor.send_stock_alert(2, 0))
+
+        self.assertFalse(token in output.getvalue(), "Telegram failure logged a token")
 
     async def test_missing_configuration_fails_before_opening_browser(self):
         with patch.object(monitor, "TELEGRAM_BOT_TOKEN", ""), patch.object(monitor, "async_playwright") as browser:
