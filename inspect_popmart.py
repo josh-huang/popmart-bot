@@ -42,8 +42,8 @@ async def send_stock_alert(online_stock, lock_stock):
             await bot.send_message(chat_id=TELEGRAM_CHAT_ID, text=message)
         print("Telegram alert sent.")
         return True
-    except TelegramError as exc:
-        print(f"Failed to send Telegram alert: {exc}")
+    except TelegramError:
+        print("Failed to send Telegram alert.")
         return False
 
 
